@@ -25,28 +25,36 @@ function countSquares(forest: string[]): number {
 }
 
 function isTree(x: number, y: number, trees: string[]): boolean {
-  return trees[y][x] === '#';
+  return x >= 0 && y >= 0 && x < trees[0].length && y < trees.length && trees[y][x] === '#';
 }
 
-function countAllSquares(input: string[]): number {
+function countRotatedSquares(input: string[]): number {
   const trees = getTrees(input);
-  let count = 0;
+  // set to track found squares so that they're only counted once
+  // this will also serve as our counter
+  const found = new Set<string>();
 
-  // walk all unique combinations of four trees and check them for squareness
-  for (let a = 0; a < trees.length - 3; a++) {
-    l(`on tree ${a + 1} / ${trees.length}`);
-    for (let b = a + 1; b < trees.length - 2; b++) {
-      for (let c = b + 1; c < trees.length - 1; c++) {
-        for (let d = c + 1; d < trees.length; d++) {
-          if (isSquare(trees[a], trees[b], trees[c], trees[d])) count++;
-        }
+  // walk all unique combinations of two trees and see if the two complementary spaces are trees
+  for (let a = 0; a < trees.length - 1; a++) {
+    for (let b = a + 1; b < trees.length; b++) {
+      const ta = trees[a];
+      const tb = trees[b];
+      // assume these are the 'top' two trees, predict the other two locations
+      const xdiff = ta.x - tb.x;
+      const ydiff = ta.y - tb.y;
+      const c = { x: ta.x - ydiff, y: ta.y + xdiff };
+      const d = { x: tb.x - ydiff, y: tb.y + xdiff };
+      const hash = getSquareHash(ta, tb, c, d);
+      if (!found.has(hash) && isTree(c.x, c.y, input) && isTree(d.x, d.y, input)) {
+        found.add(hash);
       }
     }
   }
 
-  return count;
+  return found.size;
 }
 
+/**Finds and returns an array of the coordinates of the tree locations in left-right top-down order */
 function getTrees(input: string[]): Coords[] {
   const trees: Coords[] = [];
 
@@ -60,44 +68,23 @@ function getTrees(input: string[]): Coords[] {
   return trees;
 }
 
-function isSquare(a: Coords, b: Coords, c: Coords, d: Coords): boolean {
-  // get bounds
-  const minx = Math.min(a.x, b.x, c.x, d.x);
-  const maxx = Math.max(a.x, b.x, c.x, d.x);
-  const miny = Math.min(a.y, b.y, c.y, d.y);
-  const maxy = Math.max(a.y, b.y, c.y, d.y);
+/**Generates a unique string hash using the coordinates of four points */
+function getSquareHash(a: Coords, b: Coords, c: Coords, d: Coords): string {
+  // sort by x value then y value
+  const raw = [a, b, c, d];
+  const sorted = raw.toSorted((a, b) => {
+    if (a.x === b.x) return a.y < b.y ? 1 : -1;
+    return a.x < b.x ? 1 : -1;
+  });
+  let hash = sorted
+    .reduce((h: string[], current) => {
+      h.push(`${current.x},${current.y}`);
+      return h;
+    }, [])
+    .join("|");
 
-  // squareness check
-  if (maxx - minx !== maxy - miny) return false;
-
-  const trees = new Set<string>([
-    coordsToString(a),
-    coordsToString(b),
-    coordsToString(c),
-    coordsToString(d),
-  ]);
-
-  // find topmost leftmost
-  let topleft: Coords = { x: Infinity, y: Infinity };
-  for (const tree of [a, b, c, d]) {
-    if (tree.x <= topleft.x && tree.y < topleft.y) topleft = tree;
-  }
-  // offset accounts for rotation
-  const offset = topleft.x - minx;
-  // predict where trees should be if they're in the correct orientation
-  const predicted: Coords[] = [
-    topleft,
-    { x: maxx, y: miny + offset },
-    { x: maxx - offset, y: maxy },
-    { x: minx, y: maxy - offset },
-  ];
-  
-  return predicted.every((t) => trees.has(coordsToString(t)));
-}
-
-function coordsToString(coords: Coords): string {
-  return `${coords.x},${coords.y}`;
+  return hash;
 }
 
 l(countSquares(lines));
-l(countAllSquares(lines));
+l(countRotatedSquares((lines)));
