@@ -137,6 +137,48 @@ export function buildGrid<T>(width: number, height: number, filler: T): Grid<T> 
   return grid;
 }
 
+/**
+ * Returns a copy of the grid mirrored on the x axis
+ */
+export function mirrorGrid<T>(grid: Grid<T>): Grid<T> {
+  const newGrid: T[][] = [];
+  
+  for (let y = 0; y < grid.length; y++) {
+    for (let x = grid.length -1; x >= 0; x--) {
+      const newx = grid.length - 1 - x;
+      if (newGrid.length === newx) newGrid.push([]);
+      newGrid[y][newx] = grid[y][x];
+    }
+  }
+
+  return newGrid;
+}
+
+/**
+ * Returns a copy of the grid that is rotated clockwise count % 4 times
+ */
+export function rotateGrid<T>(grid: Grid<T>, count: number = 1): Grid<T> {
+  if (count < 0) throw new Error("count must be a positive integer");
+
+  let localGrid = structuredClone(grid);
+  const rotation = count % 4;
+
+  for (let i = 1; i <= rotation; i++) {
+    const newGrid: T[][] = [];
+    for (let y = localGrid.length - 1; y >= 0; y--) {
+      for (let x = 0; x < localGrid.length; x++) {
+        const newx = localGrid.length - 1 - y;
+        const newy = x;
+        if (newGrid.length === x) newGrid.push([]);
+        newGrid[newy][newx] = localGrid[y][x];
+      }
+    }
+    localGrid = newGrid;
+  }
+
+  return localGrid;
+}
+
 export function rotateRowInline<T>(grid: Grid<T>, y: number, offset: number, isRight: boolean = true) {
   const row = grid[y];
   if (!isRight) offset *= -1;
